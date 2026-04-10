@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Cipher"/>
+<meta name="theme-color" content="#534AB7"/>
+<title>Cipher — Private Messaging</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --accent:#534AB7;--accent-bg:#EEEDFE;--accent-dark:#3C3489;
+    --green:#3B6D11;--green-bg:#EAF3DE;
+    --red:#A32D2D;--red-bg:#FCEBEB;
+    --amber:#854F0B;--amber-bg:#FAEEDA;
+    --r:14px;--r-sm:10px;--r-full:9999px;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px)
+  }
+
+  /* ── LIGHT MODE ── */
+  :root{
+    --bg:#ffffff;--surface:#f5f5f7;--surface2:#ebebed;
+    --border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.18);
+    --text:#1a1a1a;--muted:#6b6b6b;--hint:#9e9e9e
+  }
+  /* ── DARK MODE ── */
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#111113;--surface:#1e1e21;--surface2:#2a2a2e;
+      --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+      --text:#f0f0f0;--muted:#a0a0a0;--hint:#666
+    }
+  }
+
+  html,body{height:100%;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);overflow:hidden}
+  body{padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
+
+  .app{height:100%;display:flex;flex-direction:column;overflow:hidden;max-width:430px;margin:0 auto;position:relative}
+
+  /* ── PAGES ── */
+  .page{display:none;flex:1;flex-direction:column;overflow:hidden;animation:slideIn .22s ease}
+  .page.active{display:flex}
+  @keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+  .scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .scroll::-webkit-scrollbar{display:none}
+
+  /* ── NAV BAR ── */
+  .nav{display:flex;border-top:0.5px solid var(--border);background:var(--bg);flex-shrink:0;padding:6px 0 calc(10px + var(--safe-bottom))}
+  .ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--hint);cursor:pointer;padding:4px 0;transition:color .15s;user-select:none}
+  .ni.on{color:var(--accent)}
+  .ni svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+  /* ── TOP BAR ── */
+  .top-bar{padding:14px 16px 12px;display:flex;align-items:center;gap:12px;border-bottom:0.5px solid var(--border);flex-shrink:0;background:var(--bg)}
+  .top-title{font-size:18px;font-weight:600;color:var(--text);flex:1}
+  .icon-btn{width:34px;height:34px;border-radius:50%;background:var(--surface);border:0.5px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+  .icon-btn:active{background:var(--surface2)}
+
+  /* ── ADD BUTTON ── */
+  .add-btn{width:38px;height:38px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .15s}
+  .add-btn:active{opacity:.8}
+
+  /* ── INPUTS ── */
+  .field{width:100%;padding:14px 16px;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--surface);color:var(--text);font-size:16px;outline:none;transition:border .15s;-webkit-appearance:none;font-family:inherit}
+  .field:focus{border-color:var(--accent)}
+  .field::placeholder{color:var(--hint)}
+
+  /* ── BUTTONS ── */
+  .btn{width:100%;padding:15px;border-radius:var(--r);font-size:16px;font-weight:600;cursor:pointer;border:0.5px solid var(--border2);background:transparent;color:var(--text);transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn-ghost{background:transparent;border-color:transparent;color:var(--muted);font-size:15px}
+  .btn-danger{background:var(--red-bg);color:var(--red);border-color:rgba(162,45,45,.3)}
+
+  /* ── CARDS / ROWS ── */
+  .card-group{border-radius:var(--r);overflow:hidden;border:0.5px solid var(--border)}
+  .row{display:flex;align-items:center;gap:12px;padding:13px 16px;background:var(--bg);border-bottom:0.5px solid var(--border);cursor:pointer;transition:background .12s;user-select:none}
+  .row:last-child{border-bottom:none}
+  .row:active{background:var(--surface)}
+  .row-label{font-size:15px;color:var(--text);font-weight:500}
+  .row-sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .row-right{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:auto}
+
+  /* ── AVATARS ── */
+  .av{border-radius:50%;background:var(--accent-bg);color:var(--accent-dark);display:flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0}
+  .av-g{background:var(--green-bg);color:var(--green)}
+  .av-r{background:var(--amber-bg);color:var(--amber)}
+  .av-lg{width:72px;height:72px;font-size:26px}
+  .av-md{width:46px;height:46px;font-size:15px}
+  .av-sm{width:36px;height:36px;font-size:12px}
+
+  /* ── BADGES ── */
+  .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:var(--r-full);font-size:12px;font-weight:500}
+  .badge-green{background:var(--green-bg);color:var(--green)}
+  .badge-purple{background:var(--accent-bg);color:var(--accent-dark)}
+  .badge-amber{background:var(--amber-bg);color:var(--amber)}
+  .badge-red{background:var(--red-bg);color:var(--red)}
+
+  /* ── SECTION LABELS ── */
+  .section-lbl{font-size:12px;font-weight:600;color:var(--muted);padding:16px 16px 6px;letter-spacing:.05em;text-transform:uppercase}
+
+  /* ── E2E BANNER ── */
+  .e2e-bar{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--green-bg);color:var(--green);font-size:12px;font-weight:500;padding:7px 16px;flex-shrink:0}
+
+  /* ── CHAT BUBBLES ── */
+  .msg-area{display:flex;flex-direction:column;padding:10px 0 4px}
+  .bubble{max-width:80%;padding:11px 15px;margin:3px 14px;font-size:15px;line-height:1.45;border-radius:22px}
+  .out{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
+  .in{align-self:flex-start;background:var(--surface);border:0.5px solid var(--border);border-bottom-left-radius:5px;color:var(--text)}
+  .btime{font-size:11px;opacity:.55;margin-top:3px;text-align:right}
+  .datelabel{text-align:center;font-size:12px;color:var(--hint);margin:8px 0}
+
+  /* ── INPUT BAR ── */
+  .input-bar{padding:10px 14px calc(12px + var(--safe-bottom));border-top:0.5px solid var(--border);display:flex;gap:8px;align-items:center;background:var(--bg);flex-shrink:0}
+  .msg-input{flex:1;padding:11px 16px;border-radius:var(--r-full);border:0.5px solid var(--border);background:var(--surface);color:var(--text);font-size:15px;outline:none;font-family:inherit}
+  .msg-input::placeholder{color:var(--hint)}
+  .send-btn{width:40px;height:40px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .send-btn:active{opacity:.8}
+
+  /* ── BOTTOM SHEET ── */
+  .sheet-wrap{position:absolute;inset:0;z-index:20;pointer-events:none}
+  .sheet-overlay{position:absolute;inset:0;background:rgba(0,0,0,.4);opacity:0;transition:opacity .25s;pointer-events:none}
+  .sheet{position:absolute;bottom:0;left:0;right:0;background:var(--bg);border-top:0.5px solid var(--border);border-radius:22px 22px 0 0;padding:20px 20px calc(28px + var(--safe-bottom));transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1)}
+  .sheet-wrap.open{pointer-events:auto}
+  .sheet-wrap.open .sheet-overlay{opacity:1;pointer-events:auto}
+  .sheet-wrap.open .sheet{transform:translateY(0)}
+  .drag-handle{width:38px;height:4px;border-radius:2px;background:var(--border2);margin:0 auto 18px}
+
+  /* ── STRENGTH BAR ── */
+  .strength-wrap{height:3px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden}
+  .strength-fill{height:100%;border-radius:2px;width:0%;transition:width .3s,background .3s}
+
+  /* ── KEY DISPLAY ── */
+  .key-card{padding:14px 16px;background:var(--surface);border-radius:var(--r);border:0.5px solid var(--border);margin:0 16px}
+  .key-label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+  .key-val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--text);word-break:break-all;line-height:1.7}
+
+  /* ── SECURITY ROWS ── */
+  .sec-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:0.5px solid var(--border)}
+  .sec-row:last-child{border-bottom:none}
+  .sec-label{font-size:15px;color:var(--text)}
+  .sec-val{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .dot-g{width:7px;height:7px;border-radius:50%;background:#639922;flex-shrink:0}
+
+  /* ── LOGIN SCREEN ── */
+  .lock-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 28px;gap:0}
+  .app-icon{width:88px;height:88px;border-radius:24px;background:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:22px}
+  .app-name{font-size:30px;font-weight:700;color:var(--text);margin-bottom:8px}
+  .app-tagline{font-size:15px;color:var(--muted);margin-bottom:36px;text-align:center;line-height:1.6}
+
+  /* ── ERROR ── */
+  .err{background:var(--red-bg);color:var(--red);padding:12px 16px;border-radius:var(--r-sm);font-size:14px;text-align:center;margin-top:4px}
+
+  /* ── TOGGLE ── */
+  .toggle-wrap{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:0.5px solid var(--border)}
+  .toggle-wrap:last-child{border-bottom:none}
+  .toggle{width:48px;height:28px;border-radius:14px;background:var(--border2);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+  .toggle.on{background:var(--accent)}
+  .toggle-knob{width:22px;height:22px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .toggle.on .toggle-knob{transform:translateX(20px)}
+
+  /* ── UNREAD ── */
+  .unread{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+  /* ── ROOM TIME ── */
+  .room-time{font-size:12px;color:var(--hint);flex-shrink:0;align-self:flex-start;margin-top:1px}
+
+  .fade-in{animation:fi .18s ease}
+  @keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+  .spacer{height:20px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ═══════════════════════════════════
+       LOGIN PAGE
+  ════════════════════════════════════ -->
+  <div class="page active" id="pg-login">
+    <div class="lock-screen">
+      <div class="app-icon">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0110 0v4"/>
+        </svg>
+      </div>
+      <div class="app-name">Cipher</div>
+      <div class="app-tagline">Private by default.<br>No phone number. No ads. No metadata.</div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-bottom:14px">
+        <input class="field" id="l-user" placeholder="Username" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+        <div>
+          <input class="field" id="l-pass" type="password" placeholder="Password" autocomplete="current-password" oninput="checkStrength(this.value)" onkeydown="if(event.key==='Enter')doLogin()"/>
+          <div class="strength-wrap"><div class="strength-fill" id="str-fill"></div></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="doLogin()" style="margin-bottom:10px">Sign in / create account</button>
+      <button class="btn btn-ghost" onclick="showPrivacyInfo()">How is this private?</button>
+      <div id="login-err" style="display:none;width:100%;margin-top:6px" class="err"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       CHATS LIST
+  ════════════════════════════════════ -->
+  <div class="page" id="pg-chats">
+    <div class="top-bar">
+      <div class="top-title">Chats</div>
+      <button class="add-btn" onclick="openSheet()" title="New chat" aria-label="New chat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="e2e-bar">
+      <svg width="11" height="13" viewBox="0 0 11 13" fill="none"><rect x="1" y="5.5" width="9" height="7" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 5.5V4a2 2 0 014 0v1.5" stroke="currentColor" stroke-width="1.3"/></svg>
+      All messages end-to-end encrypted
+    </div>
+    <div class="scroll" id="room-list-scroll">
+      <div id="room-list"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       CHAT VIEW
+  ════════════════════════════════════ -->
+  <div class="page" id="pg-chat">
+    <div class="top-bar">
+      <button class="icon-btn" onclick="goBack('pg-chats')" aria-label="Back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div id="chat-av" class="av av-sm">AL</div>
+      <div style="flex:1">
+        <div class="top-title" id="chat-name" style="font-size:16px">alice</div>
+      </div>
+      <button class="icon-btn" onclick="goTo('pg-security')" aria-label="Security details" title="Security">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </button>
+    </div>
+    <div class="e2e-bar">
+      <svg width="11" height="13" viewBox="0 0 11 13" fill="none"><rect x="1" y="5.5" width="9" height="7" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 5.5V4a2 2 0 014 0v1.5" stroke="currentColor" stroke-width="1.3"/></svg>
+      End-to-end encrypted · Keys verified
+    </div>
+    <div class="scroll" id="chat-scroll">
+      <div class="msg-area" id="msg-area">
+        <div class="datelabel">Today</div>
+        <div class="bubble in">Hey, channel is set up<div class="btime">09:10</div></div>
+        <div class="bubble out">Perfect — keys verified on my end too<div class="btime">09:12</div></div>
+        <div class="bubble in">No metadata, no phone number. Love it<div class="btime">09:13</div></div>
+        <div class="bubble out">Just username and password, nothing else<div class="btime">09:14</div></div>
+      </div>
+    </div>
+    <div class="input-bar">
+      <input class="msg-input" id="msg-input" placeholder="Message…" onkeydown="if(event.key==='Enter')sendMsg()" autocomplete="off"/>
+      <button class="send-btn" onclick="sendMsg()" aria-label="Send">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="white"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       SECURITY DETAILS
+  ════════════════════════════════════ -->
+  <div class="page" id="pg-security">
+    <div class="top-bar">
+      <button class="icon-btn" onclick="goBack('pg-chat')" aria-label="Back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="top-title" style="font-size:16px">Security details</div>
+    </div>
+    <div class="scroll">
+      <div class="section-lbl">Identity keys</div>
+      <div class="key-card" style="margin-bottom:10px">
+        <div class="key-label">Your identity key</div>
+        <div class="key-val" id="my-key">—</div>
+        <div style="margin-top:8px;display:flex;gap:6px">
+          <span class="badge badge-green">Curve25519</span>
+          <span class="badge badge-purple">Double Ratchet</span>
+        </div>
+      </div>
+      <div class="key-card">
+        <div class="key-label">Their identity key</div>
+        <div class="key-val" id="their-key">—</div>
+        <div style="margin-top:8px"><span class="badge badge-green">Verified</span></div>
+      </div>
+      <div class="section-lbl">Safety number</div>
+      <div style="margin:0 16px">
+        <div class="key-card" style="margin:0;background:var(--accent-bg);border-color:rgba(83,74,183,.3)">
+          <div class="key-label" style="color:var(--accent-dark)">Read this aloud to the other person to verify no one is intercepting</div>
+          <div class="key-val" id="safety-num" style="color:var(--accent-dark);font-size:16px;letter-spacing:.12em;text-align:center;padding:6px 0;font-weight:600">—</div>
+        </div>
+      </div>
+      <div class="section-lbl">Encryption</div>
+      <div style="padding:0 16px">
+        <div class="sec-row"><div class="sec-label">Protocol</div><div class="sec-val"><div class="dot-g"></div>Double Ratchet + X3DH</div></div>
+        <div class="sec-row"><div class="sec-label">Key exchange</div><div class="sec-val"><div class="dot-g"></div>Curve25519</div></div>
+        <div class="sec-row"><div class="sec-label">Message cipher</div><div class="sec-val"><div class="dot-g"></div>AES-256-CBC + HMAC-SHA256</div></div>
+        <div class="sec-row"><div class="sec-label">Transport</div><div class="sec-val"><div class="dot-g"></div>TLS 1.3</div></div>
+        <div class="sec-row"><div class="sec-label">Forward secrecy</div><div class="sec-val"><div class="dot-g"></div>Per-message ratchet</div></div>
+        <div class="sec-row"><div class="sec-label">Password hashing</div><div class="sec-val"><div class="dot-g"></div>Argon2id</div></div>
+        <div class="sec-row"><div class="sec-label">Read receipts</div><div class="sec-val"><div class="dot-g"></div>Disabled</div></div>
+        <div class="sec-row"><div class="sec-label">Typing indicators</div><div class="sec-val"><div class="dot-g"></div>Disabled</div></div>
+        <div class="sec-row"><div class="sec-label">Message retention</div><div class="sec-val"><div class="dot-g"></div>30 days, then purged</div></div>
+        <div class="sec-row"><div class="sec-label">Metadata stored</div><div class="sec-val"><div class="dot-g"></div>Username only</div></div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       SETTINGS
+  ════════════════════════════════════ -->
+  <div class="page" id="pg-settings">
+    <div class="top-bar"><div class="top-title">Settings</div></div>
+    <div class="scroll">
+      <div style="display:flex;flex-direction:column;align-items:center;padding:28px 16px 16px">
+        <div class="av av-lg" id="profile-av" style="margin-bottom:12px">YO</div>
+        <div style="font-size:20px;font-weight:600;color:var(--text)" id="profile-name">you</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px">No phone number · No email required</div>
+      </div>
+      <div class="section-lbl">Privacy</div>
+      <div style="padding:0 16px">
+        <div class="toggle-wrap"><div><div style="font-size:15px;color:var(--text)">Last seen</div><div style="font-size:13px;color:var(--muted);margin-top:2px">Visible to nobody</div></div><div class="toggle" onclick="this.classList.toggle('on')"><div class="toggle-knob"></div></div></div>
+        <div class="toggle-wrap"><div><div style="font-size:15px;color:var(--text)">Online status</div><div style="font-size:13px;color:var(--muted);margin-top:2px">Visible to nobody</div></div><div class="toggle" onclick="this.classList.toggle('on')"><div class="toggle-knob"></div></div></div>
+        <div class="toggle-wrap"><div><div style="font-size:15px;color:var(--text)">Read receipts</div><div style="font-size:13px;color:var(--muted);margin-top:2px">Off by default</div></div><div class="toggle" onclick="this.classList.toggle('on')"><div class="toggle-knob"></div></div></div>
+        <div class="toggle-wrap" style="border-bottom:none"><div><div style="font-size:15px;color:var(--text)">Typing indicators</div><div style="font-size:13px;color:var(--muted);margin-top:2px">Off by default</div></div><div class="toggle" onclick="this.classList.toggle('on')"><div class="toggle-knob"></div></div></div>
+      </div>
+      <div class="section-lbl">Your identity key</div>
+      <div class="key-card"><div class="key-val" id="profile-key">—</div></div>
+      <div class="section-lbl">Connection</div>
+      <div class="card-group" style="margin:0 16px">
+        <div class="row" style="cursor:default">
+          <div style="flex:1"><div class="row-label">Encryption</div></div>
+          <span class="badge badge-green">TLS 1.3</span>
+        </div>
+        <div class="row" style="cursor:default">
+          <div style="flex:1"><div class="row-label">Forward secrecy</div></div>
+          <span class="badge badge-green">Active</span>
+        </div>
+        <div class="row" style="cursor:default">
+          <div style="flex:1"><div class="row-label">Federation</div></div>
+          <span class="badge badge-red">Disabled</span>
+        </div>
+      </div>
+      <div style="padding:20px 16px 8px">
+        <button class="btn btn-danger" onclick="doLogout()">Sign out</button>
+      </div>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       BOTTOM NAV
+  ════════════════════════════════════ -->
+  <div class="nav" id="app-nav" style="display:none">
+    <div class="ni on" id="ni-chats" onclick="navTo('pg-chats','ni-chats')">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      Chats
+    </div>
+    <div class="ni" id="ni-settings" onclick="navTo('pg-settings','ni-settings')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Settings
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       NEW CHAT SHEET
+  ════════════════════════════════════ -->
+  <div class="sheet-wrap" id="sheet-wrap">
+    <div class="sheet-overlay" onclick="closeSheet()"></div>
+    <div class="sheet">
+      <div class="drag-handle"></div>
+      <div style="font-size:18px;font-weight:600;color:var(--text);margin-bottom:4px">New chat</div>
+      <div style="font-size:14px;color:var(--muted);margin-bottom:16px">Enter their username to start an encrypted conversation.</div>
+      <input class="field" id="new-user" placeholder="Username" autocorrect="off" autocapitalize="off" spellcheck="false" style="margin-bottom:12px" onkeydown="if(event.key==='Enter')startChat()"/>
+      <button class="btn btn-primary" onclick="startChat()" style="margin-bottom:10px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        Start encrypted chat
+      </button>
+      <button class="btn btn-ghost" onclick="closeSheet()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       PRIVACY INFO SHEET
+  ════════════════════════════════════ -->
+  <div class="sheet-wrap" id="privacy-sheet-wrap">
+    <div class="sheet-overlay" onclick="closePrivacySheet()"></div>
+    <div class="sheet">
+      <div class="drag-handle"></div>
+      <div style="font-size:18px;font-weight:600;color:var(--text);margin-bottom:16px">How Cipher protects you</div>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:20px">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--green-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+          </div>
+          <div><div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:3px">End-to-end encryption</div><div style="font-size:13px;color:var(--muted);line-height:1.5">Messages are encrypted on your device. Not even the server can read them. Uses the same Double Ratchet protocol as Signal.</div></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <div><div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:3px">No phone number needed</div><div style="font-size:13px;color:var(--muted);line-height:1.5">Just a username and password. No real name, no email, no number. Your identity is entirely in your control.</div></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </div>
+          <div><div style="font-size:15px;font-weight:500;color:var(--text);margin-bottom:3px">Zero metadata</div><div style="font-size:13px;color:var(--muted);line-height:1.5">No read receipts. No typing indicators. No last seen. No online status. Nobody knows when or how often you use it.</div></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="closePrivacySheet()">Got it</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──
+var myKey='', theirKey='', safetyNum='', currentUser='';
+var contacts=[];
+
+// ── CRYPTO HELPERS ──
+function rng(){
+  var h='0123456789abcdef',s='';
+  for(var i=0;i<64;i++) s+=(i&&i%8===0?':':'')+h[Math.floor(Math.random()*16)];
+  return s;
+}
+function makeSafety(){
+  var s='';
+  for(var i=0;i<6;i++) s+=(i?' ':'')+String(10000+Math.floor(Math.random()*90000));
+  return s;
+}
+
+// ── STRENGTH BAR ──
+function checkStrength(pw){
+  var f=document.getElementById('str-fill');
+  if(!pw){f.style.width='0%';return;}
+  var s=0;
+  if(pw.length>=6) s++;
+  if(pw.length>=10) s++;
+  if(/[A-Z]/.test(pw)) s++;
+  if(/[0-9]/.test(pw)) s++;
+  if(/[^A-Za-z0-9]/.test(pw)) s++;
+  f.style.width=[0,20,40,65,85,100][s]+'%';
+  f.style.background=['#E24B4A','#E24B4A','#BA7517','#EF9F27','#639922','#3B6D11'][s];
+}
+
+// ── LOGIN ──
+function showErr(m){var e=document.getElementById('login-err');e.textContent=m;e.style.display='block';}
+function hideErr(){document.getElementById('login-err').style.display='none';}
+
+function doLogin(){
+  hideErr();
+  var u=document.getElementById('l-user').value.trim();
+  var p=document.getElementById('l-pass').value;
+  if(!u){showErr('Please enter a username.');return;}
+  if(u.length<2){showErr('Username must be at least 2 characters.');return;}
+  if(!p){showErr('Please enter a password.');return;}
+  if(p.length<4){showErr('Password must be at least 4 characters.');return;}
+
+  myKey=rng(); theirKey=rng(); safetyNum=makeSafety();
+  currentUser=u.toLowerCase().replace(/[^a-z0-9_]/g,'');
+
+  document.getElementById('profile-name').textContent=currentUser;
+  document.getElementById('profile-av').textContent=currentUser.slice(0,2).toUpperCase();
+  document.getElementById('profile-key').textContent=myKey;
+  document.getElementById('my-key').textContent=myKey;
+  document.getElementById('their-key').textContent=theirKey;
+  document.getElementById('safety-num').textContent=safetyNum;
+
+  // Seed default contacts
+  contacts=[
+    {initials:'AL',name:'alice',cls:'av',preview:'Sounds good, see you then',time:'09:14',unread:0},
+    {initials:'TM',name:'team', cls:'av-g',preview:'Server is fully hardened now',time:'Yesterday',unread:3},
+    {initials:'BO',name:'bob',  cls:'av-r',preview:'Thanks, keys verified',time:'Mon',unread:0}
+  ];
+  renderRooms();
+
+  document.getElementById('pg-login').classList.remove('active');
+  document.getElementById('pg-chats').classList.add('active');
+  document.getElementById('app-nav').style.display='flex';
+}
+
+// ── RENDER ROOMS ──
+function renderRooms(){
+  var list=document.getElementById('room-list');
+  list.innerHTML='';
+  contacts.forEach(function(c){
+    var row=document.createElement('div');
+    row.className='row';
+    row.style.padding='12px 16px';
+    row.onclick=function(){openChat(c.initials,c.name,c.cls);};
+    row.innerHTML=
+      '<div class="av av-md '+c.cls+'">'+c.initials+'</div>'+
+      '<div style="flex:1;min-width:0">'+
+        '<div class="row-label">'+c.name+'</div>'+
+        '<div style="font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px">'+c.preview+'</div>'+
+      '</div>'+
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+
+        '<div class="room-time">'+c.time+'</div>'+
+        (c.unread>0?'<div class="unread">'+c.unread+'</div>':'')+
+      '</div>';
+    list.appendChild(row);
+  });
+}
+
+// ── LOGOUT ──
+function doLogout(){
+  navTo('pg-chats','ni-chats');
+  document.getElementById('pg-chats').classList.remove('active');
+  document.getElementById('pg-settings').classList.remove('active');
+  document.getElementById('app-nav').style.display='none';
+  document.getElementById('pg-login').classList.add('active');
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+  document.getElementById('str-fill').style.width='0%';
+  hideErr();
+}
+
+// ── NAVIGATION ──
+var allPages=['pg-login','pg-chats','pg-chat','pg-security','pg-settings'];
+function navTo(pg,ni){
+  allPages.forEach(function(p){document.getElementById(p).classList.remove('active');});
+  document.getElementById(pg).classList.add('active');
+  document.getElementById('app-nav').style.display='flex';
+  ['ni-chats','ni-settings'].forEach(function(n){
+    var el=document.getElementById(n);
+    if(el) el.classList.toggle('on',n===ni);
+  });
+}
+function goTo(pg){
+  allPages.forEach(function(p){document.getElementById(p).classList.remove('active');});
+  document.getElementById(pg).classList.add('active');
+  document.getElementById('app-nav').style.display='none';
+}
+function goBack(to){
+  allPages.forEach(function(p){document.getElementById(p).classList.remove('active');});
+  document.getElementById(to).classList.add('active');
+  if(to==='pg-chats'||to==='pg-settings') document.getElementById('app-nav').style.display='flex';
+}
+
+// ── OPEN CHAT ──
+function openChat(initials,name,cls){
+  var av=document.getElementById('chat-av');
+  av.textContent=initials;
+  av.className='av av-sm '+(cls||'');
+  document.getElementById('chat-name').textContent=name;
+  // Reset messages to defaults for the demo
+  document.getElementById('msg-area').innerHTML=
+    '<div class="datelabel">Today</div>'+
+    '<div class="bubble in">Hey, channel is set up<div class="btime">09:10</div></div>'+
+    '<div class="bubble out">Keys verified on my end too<div class="btime">09:12</div></div>'+
+    '<div class="bubble in">No metadata, no phone number. Love it<div class="btime">09:13</div></div>'+
+    '<div class="bubble out">Just username and password, nothing else<div class="btime">09:14</div></div>';
+  goTo('pg-chat');
+}
+
+// ── SEND MESSAGE ──
+function sendMsg(){
+  var inp=document.getElementById('msg-input'),txt=inp.value.trim();
+  if(!txt) return;
+  var area=document.getElementById('msg-area'),b=document.createElement('div');
+  b.className='bubble out fade-in';
+  var now=new Date(),t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  b.innerHTML=txt+'<div class="btime">'+t+'</div>';
+  area.appendChild(b);
+  inp.value='';
+  setTimeout(function(){
+    var sc=document.getElementById('chat-scroll');
+    sc.scrollTop=sc.scrollHeight;
+  },50);
+}
+
+// ── NEW CHAT SHEET ──
+function openSheet(){
+  document.getElementById('sheet-wrap').classList.add('open');
+  setTimeout(function(){document.getElementById('new-user').focus();},280);
+}
+function closeSheet(){
+  document.getElementById('sheet-wrap').classList.remove('open');
+  document.getElementById('new-user').value='';
+}
+function startChat(){
+  var val=document.getElementById('new-user').value.trim();
+  if(!val) return;
+  var init=val.slice(0,2).toUpperCase();
+  // Add to contacts list
+  contacts.unshift({initials:init,name:val.toLowerCase().replace(/[^a-z0-9_]/g,''),cls:'av',preview:'New encrypted conversation',time:'now',unread:0});
+  renderRooms();
+  closeSheet();
+  openChat(init,val.toLowerCase(),'av');
+}
+
+// ── PRIVACY INFO SHEET ──
+function showPrivacyInfo(){
+  document.getElementById('privacy-sheet-wrap').classList.add('open');
+}
+function closePrivacySheet(){
+  document.getElementById('privacy-sheet-wrap').classList.remove('open');
+}
+
+// ── SWIPE BACK (mobile feel) ──
+var touchStartX=0;
+document.addEventListener('touchstart',function(e){touchStartX=e.touches[0].clientX;},{passive:true});
+document.addEventListener('touchend',function(e){
+  var dx=e.changedTouches[0].clientX-touchStartX;
+  if(dx>80){
+    var chat=document.getElementById('pg-chat');
+    var sec=document.getElementById('pg-security');
+    if(chat.classList.contains('active')) goBack('pg-chats');
+    else if(sec.classList.contains('active')) goBack('pg-chat');
+  }
+},{passive:true});
+</script>
+</body>
+</html>
